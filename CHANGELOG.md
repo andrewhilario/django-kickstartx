@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [1.2.2] — 2026-12-30
+
+### 🔒 Security
+- **No code runs while dependencies install**: Generated `requirements.txt` files now include `--only-binary :all:`, so pip refuses source packages, whose build scripts can run anything on your machine. `uv` ignores that line, so pass it `--no-build`. This covers the automatic install, Docker builds and your own `pip install -r requirements.txt`.
+- **Brand-new releases are skipped**: The automatic install and the Docker build ignore releases less than 7 days old, the window in which hijacked packages are usually caught. This needs a recent pip, so the CLI upgrades pip inside the new virtual environment first and tells you if the check isn't available.
+
+- **Secret key no longer committed**: The generated `SECRET_KEY` was written to `.env.example`, a file meant for version control. It now goes only in `.env`, which git ignores, and `.env.example` has instructions for making one instead. You no longer need to run `cp .env.example .env`.
+
+> **Projects made with 1.2.1 or earlier:** if you copied `.env.example` to `.env` and committed `.env.example`, your key is in your git history. Set a new `SECRET_KEY` in `.env` and blank the one in `.env.example`. Existing logins will be signed out.
+
+### ⚠️ Known limits
+- Python 3.8 on Apple Silicon and Alpine Linux needs a source build of `backports.zoneinfo`, so the install stops there. Use Python 3.9 or newer.
+
+---
+
 ## [1.2.1] — 2026-12-30
 
 ### 🐛 Bug Fixes

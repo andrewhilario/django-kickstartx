@@ -1,3 +1,8 @@
+# Refuse source packages: building one runs its code during "pip install".
+# To allow one you trust, add a line below: --no-binary package-name
+# uv ignores this line, so use: uv pip install --no-build -r requirements.txt
+--only-binary :all:
+
 # ─── Core ───────────────────────────────────────────────────────────────────────
 Django>=4.2,<6.0
 python-decouple>=3.8

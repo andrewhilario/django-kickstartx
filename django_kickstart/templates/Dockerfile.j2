@@ -17,10 +17,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   && rm -rf /var/lib/apt/lists/*
 {% endif %}
 
-# Install python dependencies
+# Install python dependencies, skipping releases less than 7 days old
 COPY ./requirements.txt .
 RUN pip install --upgrade pip --no-cache-dir \
-  && pip install --no-cache-dir -r requirements.txt
+  && pip install --no-cache-dir --uploaded-prior-to=P7D -r requirements.txt
 
 # Copy project
 COPY . .

@@ -123,10 +123,10 @@ class ProjectGenerator:
             self._create_templates()
             self._create_static_files()
 
-    def _render(self, template_name: str) -> str:
+    def _render(self, template_name: str, **overrides) -> str:
         """Render a Jinja2 template with context."""
         template = self.env.get_template(template_name)
-        return template.render(**self.context)
+        return template.render({**self.context, **overrides})
 
     def _write(self, relative_path: str, content: str, executable: bool = False):
         """Write content to a file using LF line endings, creating directories as needed."""
@@ -154,7 +154,9 @@ class ProjectGenerator:
         """Create root-level project files."""
         self._write("manage.py", self._render("manage.py.j2"), executable=True)
         self._write("requirements.txt", self._render("requirements.txt.j2"))
-        self._write(".env.example", self._render(".env.example.j2"))
+        self._write(".env", self._render(".env.example.j2"))
+        # This copy gets committed, so it must never hold the real key.
+        self._write(".env.example", self._render(".env.example.j2", secret_key=""))
         self._write(".gitignore", self._render(".gitignore.j2"))
 
     def _create_project_config(self):

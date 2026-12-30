@@ -67,7 +67,6 @@ venv\Scripts\activate
 # macOS/Linux:
 source venv/bin/activate
 
-cp .env.example .env
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
@@ -81,7 +80,6 @@ If you used `--docker`, skip the venv entirely and use Compose:
 
 ```bash
 cd myproject
-cp .env.example .env
 docker compose up --build
 ```
 
@@ -92,6 +90,17 @@ docker compose exec web python manage.py createsuperuser
 ```
 
 > **Note:** For PostgreSQL projects, the `web` container waits for the database to pass its health check before running migrations automatically.
+
+---
+
+## 🔒 Safer installs
+
+Attackers sometimes hijack a package so that installing it runs their code. Generated projects guard against that:
+
+- **Prebuilt packages only.** `requirements.txt` sets `--only-binary :all:`, so pip never runs a package's build script. `uv` ignores that line: use `uv pip install --no-build -r requirements.txt`.
+- **No brand-new releases.** The automatic install and the Docker build skip anything uploaded in the last 7 days.
+
+These lower the risk but don't remove it: a hijacked package can still run when your project imports it. To read `requirements.txt` before anything is installed, create the project with `--no-venv`.
 
 ---
 
@@ -117,7 +126,8 @@ myproject/
 ├── venv/                       # Auto-created virtual environment
 ├── manage.py
 ├── requirements.txt
-├── .env.example
+├── .env                    # Your settings and secret key (never committed)
+├── .env.example            # Same settings without the key, safe to commit
 ├── .gitignore
 ├── myproject/
 │   ├── settings.py         # Security, DB, static/media config
@@ -149,7 +159,8 @@ myproject/
 ├── venv/                       # Auto-created virtual environment
 ├── manage.py
 ├── requirements.txt
-├── .env.example
+├── .env                    # Your settings and secret key (never committed)
+├── .env.example            # Same settings without the key, safe to commit
 ├── .gitignore
 ├── myproject/
 │   ├── settings.py         # DRF + CORS config included

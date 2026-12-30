@@ -209,7 +209,6 @@ def create(
     click.echo(f"  cd {project_name}")
 
     if with_docker:
-        click.echo("  cp .env.example .env")
         click.echo(f"  {Fore.CYAN}docker compose up --build{Style.RESET_ALL}")
         click.echo(f"\n{Fore.YELLOW}Once running:{Style.RESET_ALL}")
         click.echo("  docker compose exec web python manage.py createsuperuser")
@@ -220,8 +219,6 @@ def create(
             click.echo("  python -m venv venv")
             click.echo(f"  {_get_activate_hint()}")
             click.echo("  pip install -r requirements.txt")
-
-        click.echo("  cp .env.example .env")
 
         if database == "postgresql" and db_create_warning:
             click.echo(

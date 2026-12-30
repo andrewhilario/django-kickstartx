@@ -67,7 +67,8 @@ class TestProjectGenerator(unittest.TestCase):
             project_dir = self.base_path / project_name
 
             self.assertTrue((project_dir / "manage.py").is_file())
-            self.assertTrue((project_dir / "requirements.txt").is_file())
+            requirements = (project_dir / "requirements.txt").read_text(encoding="utf-8")
+            self.assertIn("\n--only-binary :all:\n", requirements)
             self.assertTrue((project_dir / ".env.example").is_file())
             self.assertTrue((project_dir / ".gitignore").is_file())
             self.assertTrue((project_dir / "core" / "migrations" / "__init__.py").is_file())
@@ -108,6 +109,16 @@ class TestProjectGenerator(unittest.TestCase):
         for ch in secret_key:
             self.assertIn(ch, SECRET_KEY_CHARS)
             self.assertNotIn(ch, {"#", "$", "'", '"', "\\", " "})
+
+    def test_secret_key_stays_out_of_committed_files(self):
+        gen = ProjectGenerator(project_name="key_proj", with_docker=True, base_dir=self.base_path)
+        gen.generate()
+        key = gen.context["secret_key"]
+        holders = [p.name for p in gen.output_dir.rglob("*") if p.is_file() and key in p.read_text(encoding="utf-8")]
+        self.assertEqual(holders, [".env"])
+        # Commented out, not blank: Django starts with a blank key and only fails later.
+        self.assertNotIn("\nSECRET_KEY", (gen.output_dir / ".env.example").read_text(encoding="utf-8"))
+        self.assertIn(".env", (gen.output_dir / ".gitignore").read_text(encoding="utf-8").splitlines())
 
     def test_api_includes_django_filters_and_patch(self):
         gen = ProjectGenerator(

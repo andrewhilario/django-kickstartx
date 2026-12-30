@@ -3,18 +3,15 @@
 import os
 import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
 import click
 from colorama import Fore, Style
 
-
-def _get_venv_pip(venv_dir: Path) -> Path:
-    """Return the path to pip inside the virtual environment (cross-platform)."""
-    if os.name == "nt":
-        return venv_dir / "Scripts" / "pip.exe"
-    return venv_dir / "bin" / "pip"
+# Hijacked releases are usually reported and pulled within days of upload.
+RELEASE_COOLDOWN_DAYS = 7
 
 
 def _get_venv_python(venv_dir: Path) -> Path:
@@ -29,6 +26,19 @@ def _get_activate_hint(venv_dir_name: str = "venv") -> str:
     if os.name == "nt":
         return f"{venv_dir_name}\\Scripts\\activate"
     return f"source {venv_dir_name}/bin/activate"
+
+
+def _cooldown_args(python_path: Path) -> list:
+    """Return the pip option that skips very recent releases, or [] if pip is too old."""
+    # -I keeps files in the current folder from being imported in place of pip's own.
+    pip = [str(python_path), "-I", "-m", "pip", "install"]
+    # Best effort: if the upgrade fails we only lose the release-age check.
+    subprocess.run([*pip, "--upgrade", "--only-binary", ":all:", "pip"], capture_output=True)
+    help_text = subprocess.run([*pip, "--help"], capture_output=True, text=True).stdout
+    if "--uploaded-prior-to" not in help_text:
+        return []
+    cutoff = datetime.now(timezone.utc) - timedelta(days=RELEASE_COOLDOWN_DAYS)
+    return ["--uploaded-prior-to", cutoff.strftime("%Y-%m-%dT%H:%M:%SZ")]
 
 
 def create_virtualenv(
@@ -57,7 +67,7 @@ def create_virtualenv(
 
     try:
         subprocess.run(
-            [python_exe, "-m", "venv", str(venv_dir)],
+            [python_exe, "-I", "-m", "venv", str(venv_dir)],
             check=True,
             capture_output=True,
             text=True,
@@ -82,10 +92,10 @@ def create_virtualenv(
     click.echo(f"  {Fore.GREEN}✔ Virtual environment created{Style.RESET_ALL}")
 
     # --- Step 2: Install requirements -----------------------------------
-    pip_path = _get_venv_pip(venv_dir)
-    if not pip_path.exists():
+    python_path = _get_venv_python(venv_dir)
+    if not python_path.exists():
         click.echo(
-            f"{Fore.RED}✖ pip not found in venv at {pip_path}{Style.RESET_ALL}"
+            f"{Fore.RED}✖ Python not found in venv at {python_path}{Style.RESET_ALL}"
         )
         return False
 
@@ -100,9 +110,17 @@ def create_virtualenv(
         f"{Fore.CYAN}📦 Installing dependencies (this may take a moment)...{Style.RESET_ALL}"
     )
 
+    cooldown = _cooldown_args(python_path)
+    if cooldown:
+        click.echo(f"  Skipping releases newer than {RELEASE_COOLDOWN_DAYS} days")
+    else:
+        click.echo(
+            f"{Fore.YELLOW}  ⚠ This Python's pip can't skip brand-new releases{Style.RESET_ALL}"
+        )
+
     try:
         subprocess.run(
-            [str(pip_path), "install", "-r", str(requirements_file)],
+            [str(python_path), "-I", "-m", "pip", "install", *cooldown, "-r", str(requirements_file)],
             check=True,
             capture_output=True,
             text=True,
