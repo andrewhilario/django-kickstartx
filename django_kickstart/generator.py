@@ -1,5 +1,7 @@
 """Project generator — renders Jinja2 templates into a Django project tree."""
 
+from __future__ import annotations
+
 import keyword
 import os
 import re

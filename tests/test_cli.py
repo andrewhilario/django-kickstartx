@@ -82,6 +82,23 @@ class TestCLI(unittest.TestCase):
             finally:
                 os.chdir(old_cwd)
 
+    @patch("django_kickstart.cli.create_postgres_database", return_value=(False, "psql not found on PATH"))
+    def test_postgres_failure_still_generates_project(self, mock_db):
+        with tempfile.TemporaryDirectory() as tmp:
+            old_cwd = os.getcwd()
+            try:
+                os.chdir(tmp)
+                result = self.runner.invoke(
+                    main,
+                    ["create", "pg_proj", "--type", "api", "--views", "cbv", "--db", "postgresql", "--no-venv"],
+                )
+                self.assertEqual(result.exit_code, 0, msg=result.output)
+                mock_db.assert_called_once_with(db_name="pg_proj_db")
+                self.assertTrue((Path(tmp) / "pg_proj" / "manage.py").is_file())
+                self.assertIn("CREATE DATABASE pg_proj_db", result.output)
+            finally:
+                os.chdir(old_cwd)
+
     def test_cli_rejects_keyword_and_collision_names(self):
         for bad_args in (
             ["create", "class", "--no-venv"],

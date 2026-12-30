@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [1.2.1] — 2026-12-30
+
+### 🐛 Bug Fixes
+- **Python 3.8 and 3.9 startup crash**: `django-kickstart` 1.2.0 failed on import with `TypeError: unsupported operand type(s) for |` on Python 3.8 and 3.9. Both versions work again.
+
+### ✨ Features
+- **Automatic PostgreSQL database**: Local `--db postgresql` projects now create the `<project>_db` database when `psql` is on your PATH and the default local credentials work. If not, the project is still generated and the CLI prints the command to run by hand.
+
+---
+
 ## [1.2.0] — 2026-11-18
 
 ### ✨ Features & UI Redesign
